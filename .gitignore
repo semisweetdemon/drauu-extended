@@ -1,10 +1,29 @@
-.DS_Store
-.vite-ssg-dist
-.vite-ssg-temp
+# Dependencies
+node_modules/
+
+# Build
+dist/
+dist-ssr/
+.vite/
+.vite-ssg-dist/
+.vite-ssg-temp/
+*.tsbuildinfo
+
+# Environment
 *.local
-dist
-dist-ssr
-node_modules
-.idea/
+.env
+.env.*
+!.env.example
+
+# Logs
 *.log
+
+# Archives
 *.tgz
+
+# IDE
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

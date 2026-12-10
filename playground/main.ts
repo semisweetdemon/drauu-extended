@@ -1,5 +1,5 @@
-import type { Brush, DrawingMode } from 'drauu'
-import { createDrauu } from 'drauu'
+import type { Brush, DrawingMode } from 'drauu-extended'
+import { createDrauu } from 'drauu-extended'
 import 'virtual:windi.css'
 import './style.css'
 
@@ -13,14 +13,13 @@ const drauu = createDrauu({
 })
 
 const sizeEl = document.getElementById('size')! as HTMLInputElement
-sizeEl.addEventListener('input', () => drauu.brush.size = +sizeEl.value)
+sizeEl.addEventListener('input', () => (drauu.brush.size = +sizeEl.value))
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
     if (e.shiftKey)
       drauu.redo()
-    else
-      drauu.undo()
+    else drauu.undo()
     return
   }
 
@@ -103,11 +102,10 @@ lines.forEach(({ el, value }) => {
 })
 
 const colors = Array.from(document.querySelectorAll('[data-color]'))
-colors
-  .forEach((i) => {
-    i.addEventListener('click', () => {
-      colors.forEach(i => i.classList.remove('active'))
-      i.classList.add('active')
-      drauu.brush.color = (i as HTMLElement).dataset.color!
-    })
+colors.forEach((i) => {
+  i.addEventListener('click', () => {
+    colors.forEach(i => i.classList.remove('active'))
+    i.classList.add('active')
+    drauu.brush.color = (i as HTMLElement).dataset.color!
   })
+})

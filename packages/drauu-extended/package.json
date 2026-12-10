@@ -1,0 +1,47 @@
+{
+	"name": "drauu-extended",
+	"type": "module",
+	"version": "0.1.0",
+	"description": "Extended SVG drawing library based on Drauu",
+	"author": "Anthony Fu <anthonyfu117@hotmail.com>",
+	"contributors": [
+		"semisweetdemon"
+	],
+	"license": "MIT",
+	"homepage": "https://github.com/semisweetdemon/drauu-extended#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/semisweetdemon/drauu-extended.git",
+		"directory": "packages/drauu-extended"
+	},
+	"bugs": {
+		"url": "https://github.com/semisweetdemon/drauu-extended/issues"
+	},
+	"keywords": [
+		"svg",
+		"drawing",
+		"vector",
+		"graphics",
+		"editor",
+		"drauu",
+		"typescript"
+	],
+	"exports": {
+		".": "./dist/index.mjs",
+		"./package.json": "./package.json"
+	},
+	"main": "./dist/index.mjs",
+	"module": "./dist/index.mjs",
+	"types": "./dist/index.d.mts",
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"dev": "tsdown --watch",
+		"build": "tsdown",
+		"prepublishOnly": "nr build"
+	},
+	"dependencies": {
+		"drauu-extended-core": "workspace:*"
+	}
+}

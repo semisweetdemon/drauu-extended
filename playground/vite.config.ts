@@ -6,20 +6,16 @@ export default defineConfig({
   resolve: {
     alias: {
       '~/': `${path.resolve(__dirname, 'src')}/`,
-      'drauu': path.resolve(__dirname, '../packages/core/src/index.ts'),
+      'drauu-extended': path.resolve(__dirname, '../packages/drauu-extended-core/src/index.ts'),
     },
   },
-  plugins: [
-    WindiCSS(),
-  ],
+  plugins: [WindiCSS()],
   server: {
     fs: {
       strict: true,
     },
   },
   optimizeDeps: {
-    exclude: [
-      'drauu',
-    ],
+    exclude: ['drauu-extended'],
   },
 })

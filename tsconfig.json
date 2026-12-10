@@ -7,7 +7,7 @@
     "module": "ESNext",
     "moduleResolution": "node",
     "paths": {
-      "drauu": ["./packages/core/src/index.ts"]
+      "drauu-extended": ["./packages/drauu-extended-core/src/index.ts"]
     },
     "resolveJsonModule": true,
     "strict": true,

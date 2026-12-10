@@ -1,64 +1,100 @@
-# drauu
+# Drauu Extended
 
-[![NPM version](https://img.shields.io/npm/v/drauu?color=a1b858&label=)](https://www.npmjs.com/package/drauu)
+A lightweight, headless SVG drawing library for the browser.
 
-SVG-based drawing tool in browser. Built for [Slidev](https://github.com/slidevjs/slidev).
+An extended fork of [Drauu](https://github.com/antfu/drauu),
+originally created by Anthony Fu.
 
-[Live Demo](http://drauu.netlify.app/) (built with Vanilla JavaScript!)
+The goal of this project is to provide a flexible and extensible
+drawing engine with additional tools and object manipulation capabilities.
 
 ## Features
 
-- Vanilla JavaScript - integrate into any framework you like
-- SVG-based - scalable, transparent, and serializable
-- Stylus / Touch pressure support
-- Headless (unstyled) - style it as you want
-- Undo / Redo stacks
+- Framework-independent
+- SVG-based, scalable and serializable
+- Headless — build your own interface
+- Freehand drawing
+- Stylus and pressure support
+- Lines and arrows
+- Rectangles and ellipses
+- Eraser
+- Custom stroke colors and widths
+- Shape fill and rounded corners
+- Dashed and dotted lines
+- Undo / Redo
+- SVG serialization
 
-## Install
+## Installation
 
-```bash
-npm i drauu
-```
+The package is currently under development and has not yet
+been published to npm.
+
+## Usage
 
 ```html
 <svg id="svg"></svg>
 ```
 
-```js
-import { createDrauu } from 'drauu'
+```ts
+import { createDrauu } from "drauu-extended"
 
 const drauu = createDrauu({
-  el: '#svg',
-  brush: {
-    mode: 'stylus', // 'line', 'rectangle', 'ellipse'
-    color: 'skyblue',
-    size: 5,
-  }
+	el: "#svg",
+	brush: {
+		mode: "draw",
+		color: "skyblue",
+		size: 5,
+	},
 })
 
-// change brush color
-drauu.options.brush.color = 'red'
+drauu.brush.color = "red"
+drauu.mode = "rectangle"
 ```
+
+## Development
+
+```bash
+git clone https://github.com/semisweetdemon/drauu-extended.git
+cd drauu-extended
+
+pnpm install
+pnpm dev
+```
+
+Build the library:
+
+```bash
+pnpm build
+```
+
+Run ESLint:
+
+```bash
+pnpm lint
+```
+
+## Packages
+
+| Package             | Description         |
+| ------------------- | ------------------- |
+| drauu-extended      | Public library API  |
+| drauu-extended-core | Core drawing engine |
 
 ## Credits
 
-Inspired by
+Based on [Drauu](https://github.com/antfu/drauu)
+by [Anthony Fu](https://github.com/antfu).
 
-- [scribby](https://github.com/naknomum/scribby) by [naknomum](https://github.com/naknomum)
+The original project was inspired by:
+
+- [scribby](https://github.com/naknomum/scribby)
 - [excalidraw](https://github.com/excalidraw/excalidraw)
-- [draw](https://github.com/amoshydra/draw) by [amoshydra](https://github.com/amoshydra)
-- [live-draw](https://github.com/antfu/live-draw) by [antfu](https://github.com/antfu)
+- [draw](https://github.com/amoshydra/draw)
+- [live-draw](https://github.com/antfu/live-draw)
 
-Thanks!
-
-## Sponsors
-
-<p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/antfu/static/sponsors.svg">
-    <img src='https://cdn.jsdelivr.net/gh/antfu/static/sponsors.svg'/>
-  </a>
-</p>
+Extended and maintained by
+[semisweetdemon](https://github.com/semisweetdemon).
 
 ## License
 
-MIT
+[MIT](./LICENSE)
