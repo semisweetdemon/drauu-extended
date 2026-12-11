@@ -17,11 +17,17 @@ drawing engine with additional tools and object manipulation capabilities.
 - Stylus and pressure support
 - Lines and arrows
 - Rectangles and ellipses
-- Eraser
+- Eraser with a radius: whole strokes or cutting parts
 - Custom stroke colors and widths
 - Shape fill and rounded corners
 - Dashed and dotted lines
 - Undo / Redo
+- Pan & zoom (wheel, trackpad, Space + drag, middle button, hand tool, pinch)
+- Works with an external camera (maps, game engines), brush size in screen pixels
+- Data model with operations for real-time collaboration, master role
+- Serialization of the session (JSON snapshot)
+- Live cursors, strokes in progress and a laser pointer for others
+- Read-only mode
 - SVG serialization
 
 ## Installation
@@ -32,7 +38,7 @@ been published to npm.
 ## Usage
 
 ```html
-<svg id="svg"></svg>
+<svg id="svg" style="touch-action: none"></svg>
 ```
 
 ```ts
@@ -40,16 +46,52 @@ import { createDrauu } from "drauu-extended"
 
 const drauu = createDrauu({
 	el: "#svg",
-	brush: {
-		mode: "draw",
-		color: "skyblue",
-		size: 5,
-	},
+	brush: { mode: "draw", color: "skyblue", size: 5 },
 })
 
 drauu.brush.color = "red"
 drauu.mode = "rectangle"
+drauu.undo()
 ```
+
+Everything else is opt-in:
+
+```ts
+createDrauu({
+	el: "#svg",
+	viewport: { wheel: "zoom", minZoom: 0.1, maxZoom: 20 }, // pan & zoom
+	session: { clientId: user.id, master: isOwner, meta: { name: user.name } },
+	presence: { laserTrail: 1000 }, // cursors, live strokes, laser
+	readonly: false,
+})
+
+// collaboration: two channels, both plain JSON, any number of clients
+drauu.on("operation", (op) => socket.send(op)) // reliable: the drawing
+drauu.on("ephemeral", (msg) => socket.send(msg)) // lossy: cursors, live strokes
+// on the other side: drauu.applyOperation(op) / drauu.applyEphemeral(msg)
+// a server may order operations and reject conflicts: session.serverOrder,
+// validateOperation() and applyOperationToStrokes() (DOM-free)
+
+// persistence
+const snapshot = drauu.serialize()
+drauu.deserialize(snapshot)
+```
+
+## Documentation
+
+The API reference lives in the playground, with examples taken from the code
+of the demos:
+
+```bash
+pnpm dev # then open http://localhost:3333/docs.html
+```
+
+| Page             | What it shows                                        |
+| ---------------- | ---------------------------------------------------- |
+| `/`              | All tools, pan & zoom, export                        |
+| `/session.html`  | Two clients: operations, presence, master, read only |
+| `/external.html` | drauu driven by an external camera with inertia      |
+| `/docs.html`     | API reference                                        |
 
 ## Development
 

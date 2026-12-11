@@ -13,6 +13,7 @@
     "strict": true,
     "strictNullChecks": true,
     "noUnusedLocals": true,
+    "stripInternal": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true

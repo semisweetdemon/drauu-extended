@@ -1,138 +1,224 @@
-import type { Operation, Point } from '../types'
+import type { OperationBody, Point, Stroke, StrokeType } from '../types'
+import type { StrokeGeometry } from '../utils/geometry'
+import { guid } from '../utils'
+import { boundsOf, boxesOverlap, densify, distToSegmentSq, pointInPolygon, segmentDistance } from '../utils/geometry'
 import { BaseModel } from './base'
 
-export interface EraserPathFragment {
-  x1: number
-  x2: number
-  y1: number
-  y2: number
-  segment: number
-  element: any
-}
+const SVG_NS = 'http://www.w3.org/2000/svg'
 
-export class EraserModel extends BaseModel<SVGRectElement> {
-  svgPointPrevious?: DOMPoint
-  svgPointCurrent?: DOMPoint
+/**
+ * Eraser with a radius in screen pixels (`brush.eraserSize`).
+ * In `stroke` mode it removes touched strokes, in `partial` mode it cuts
+ * them; one gesture becomes one `remove` or `replace` operation.
+ */
+export class EraserModel extends BaseModel {
+  private prev: Point | null = null
+  private radius = 0
+  /** strokes that existed before the gesture and were removed by it */
+  private removed = new Map<string, Stroke>()
+  /** pieces created by the gesture that still exist */
+  private added = new Map<string, Stroke>()
+  private cursor: SVGCircleElement | null = null
 
-  pathSubFactor = 20
-  pathFragments: EraserPathFragment[] = []
-
-  private _erased: SVGElement[] = []
-
-  onSelected(el: SVGSVGElement | null): void {
-    const calculatePathFragments = (children: any, element?: any): void => {
-      if (children && children.length) {
-        for (let i = 0; i < children.length; i++) {
-          const ele = children[i] as any
-          if (ele.getTotalLength) {
-            const pathLength = ele.getTotalLength()
-
-            for (let j = 0; j < this.pathSubFactor; j++) {
-              const pos1 = ele.getPointAtLength(pathLength * j / this.pathSubFactor)
-              const pos2 = ele.getPointAtLength(pathLength * (j + 1) / this.pathSubFactor)
-              this.pathFragments.push({
-                x1: pos1.x,
-                x2: pos2.x,
-                y1: pos1.y,
-                y2: pos2.y,
-                segment: j,
-                element: element || ele,
-              })
-            }
-          }
-          else {
-            if (ele.children)
-              calculatePathFragments(ele.children, ele)
-          }
-        }
-      }
-    }
-
-    if (el)
-      calculatePathFragments(el.children)
-  }
-
-  onUnselected(): void {
-    this.pathFragments = []
+  get eraserMode() {
+    return this.drauu.brush.eraserMode ?? 'stroke'
   }
 
   override onStart(point: Point) {
-    this.svgPointPrevious = this.svgElement!.createSVGPoint()
-    this.svgPointPrevious.x = point.x
-    this.svgPointPrevious.y = point.y
-    return undefined
+    this.radius = (this.drauu.brush.eraserSize ?? 16) / 2 * this.pixelSize
+    this.removed.clear()
+    this.added.clear()
+    this.prev = point
+    this.showCursor(point)
+    this.erase(point, point)
   }
 
   override onMove(point: Point) {
-    this.svgPointCurrent = this.svgElement!.createSVGPoint()
-    this.svgPointCurrent.x = point.x
-    this.svgPointCurrent.y = point.y
-    const erased = this.checkAndEraseElement()
-    this.svgPointPrevious = this.svgPointCurrent
-    return erased
+    this.erase(this.prev ?? point, point)
+    this.prev = point
+    this.showCursor(point)
+    return true
   }
 
-  override onEnd(): Operation {
-    this.svgPointPrevious = undefined
-    this.svgPointCurrent = undefined
-    const erased = this._erased
-    this._erased = []
+  override onEnd() {
+    this.prev = null
+    this.cursor?.remove()
+    this.cursor = null
+    return null
+  }
+
+  /**
+   * Operation for the whole gesture, with its inverse.
+   *
+   * @internal
+   */
+  _takeChange(): { body: OperationBody, inverse: OperationBody } | null {
+    const removed = [...this.removed.values()]
+    const added = [...this.added.values()]
+    this.removed.clear()
+    this.added.clear()
+    if (!removed.length && !added.length)
+      return null
+    if (!added.length) {
+      return {
+        body: { type: 'remove', ids: removed.map(s => s.id) },
+        inverse: { type: 'add', strokes: removed },
+      }
+    }
     return {
-      undo: () => erased.forEach(v => this.drauu._restoreNode(v)),
-      redo: () => erased.forEach(v => this.drauu._removeNode(v)),
+      body: { type: 'replace', remove: removed.map(s => s.id), add: added },
+      inverse: { type: 'replace', remove: added.map(s => s.id), add: removed },
     }
   }
 
-  private checkAndEraseElement() {
-    if (this.pathFragments.length) {
-      for (let i = 0; i < this.pathFragments.length; i++) {
-        const segment = this.pathFragments[i]
-        if (this.svgPointPrevious && this.svgPointCurrent) {
-          const line = {
-            x1: this.svgPointPrevious.x,
-            x2: this.svgPointCurrent.x,
-            y1: this.svgPointPrevious.y,
-            y2: this.svgPointCurrent.y,
-          }
-          if (this.lineLineIntersect(segment, line)) {
-            this.drauu._removeNode(segment.element)
-            this._erased.push(segment.element)
-          }
-        }
+  private showCursor(point: Point) {
+    const layer = this.drauu.liveEl
+    if (!layer)
+      return
+    if (!this.cursor) {
+      this.cursor = document.createElementNS(SVG_NS, 'circle')
+      this.cursor.setAttribute('data-drauu-ui', 'eraser')
+      this.cursor.setAttribute('fill', 'rgba(128,128,128,0.15)')
+      this.cursor.setAttribute('stroke', 'rgba(128,128,128,0.8)')
+      this.cursor.setAttribute('pointer-events', 'none')
+    }
+    this.cursor.setAttribute('cx', `${point.x}`)
+    this.cursor.setAttribute('cy', `${point.y}`)
+    this.cursor.setAttribute('r', `${this.radius}`)
+    this.cursor.setAttribute('stroke-width', `${this.pixelSize}`)
+    layer.append(this.cursor)
+  }
+
+  private erase(a: Point, b: Point) {
+    const segBox = boundsOf([a, b], this.radius)
+    for (const stroke of this.drauu._strokesSnapshot()) {
+      if (!this.drauu.canErase(stroke))
+        continue
+      const geo = this.drauu._geometry(stroke)
+      if (!boxesOverlap(segBox, geo.box))
+        continue
+      const reach = this.radius + geo.half
+
+      if (this.eraserMode === 'stroke' || geo.filled) {
+        if (hits(geo, a, b, reach))
+          this.removeStroke(stroke)
+        continue
+      }
+
+      const pieces = this.cut(stroke, geo, a, b, reach)
+      if (!pieces)
+        continue
+      this.removeStroke(stroke)
+      for (const piece of pieces) {
+        this.drauu._attach(piece)
+        this.added.set(piece.id, piece)
+      }
+    }
+  }
+
+  private removeStroke(stroke: Stroke) {
+    this.drauu._detach(stroke.id)
+    if (this.added.has(stroke.id))
+      this.added.delete(stroke.id)
+    else
+      this.removed.set(stroke.id, stroke)
+  }
+
+  /**
+   * Split a stroke where the eraser segment `ab` covers it.
+   * @returns the remaining pieces, or `null` when untouched
+   */
+  private cut(stroke: Stroke, geo: StrokeGeometry, a: Point, b: Point, reach: number): Stroke[] | null {
+    const reachSq = reach * reach
+    const line = geo.line
+
+    if (line.length === 1)
+      return distToSegmentSq(line[0], a, b) <= reachSq ? [] : null
+
+    // add points only where the eraser passes, so cuts are accurate
+    // without inflating the rest of the stroke
+    const step = Math.max(this.radius / 2, this.pixelSize)
+    const pts: Point[] = [line[0]]
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i - 1]
+      const q = line[i]
+      if (segmentDistance(p, q, a, b) <= reach)
+        pts.push(...densify([p, q], step).slice(1))
+      else
+        pts.push(q)
+    }
+
+    const erased = pts.map(p => distToSegmentSq(p, a, b) <= reachSq)
+    if (!erased.includes(true))
+      return null
+
+    // runs of kept points: [start, end] indexes, inclusive
+    const runs: [number, number][] = []
+    let from = -1
+    for (let i = 0; i <= pts.length; i++) {
+      const keep = i < pts.length && !erased[i]
+      if (keep && from < 0)
+        from = i
+      if (!keep && from >= 0) {
+        runs.push([from, i - 1])
+        from = -1
       }
     }
 
-    if (this._erased.length)
-      this.pathFragments = this.pathFragments.filter(v => !this._erased.includes(v.element))
-    return this._erased.length > 0
+    const last = pts.length - 1
+    let pieces = runs.map(([s, e]) => ({ points: pts.slice(s, e + 1), cutStart: s > 0, cutEnd: e < last }))
+
+    // a closed outline cut once stays one piece: join its two ends
+    if (geo.closed && pieces.length > 1 && !pieces[0].cutStart && !pieces.at(-1)!.cutEnd) {
+      const head = pieces.shift()!
+      const tail = pieces.pop()!
+      pieces.push({ points: [...tail.points, ...head.points.slice(1)], cutStart: true, cutEnd: true })
+    }
+    if (geo.closed)
+      pieces = pieces.map(p => ({ ...p, cutStart: true, cutEnd: true }))
+
+    return pieces
+      .filter(p => p.points.length >= 2)
+      .map(p => this.piece(stroke, p.points, p.cutStart, p.cutEnd))
   }
 
-  private lineLineIntersect(line1: any, line2: any): boolean {
-    const x1 = line1.x1
-    const x2 = line1.x2
-    const x3 = line2.x1
-    const x4 = line2.x2
-    const y1 = line1.y1
-    const y2 = line1.y2
-    const y3 = line2.y1
-    const y4 = line2.y2
-    const pt_denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-    const pt_x_num = (x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)
-    const pt_y_num = (x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)
-    const btwn = (a: number, b1: number, b2: number): boolean => {
-      if ((a >= b1) && (a <= b2))
-        return true
-      return (a >= b2) && (a <= b1)
+  private piece(stroke: Stroke, points: Point[], cutStart: boolean, cutEnd: boolean): Stroke {
+    const type: StrokeType = stroke.type === 'stylus' || stroke.type === 'draw' ? stroke.type : 'polyline'
+    const style = { ...stroke.style }
+    delete style.fill
+    delete style.cornerRadius
+    if (cutEnd)
+      delete style.arrowEnd
+    if (type === 'stylus' && style.stylusOptions) {
+      // no taper where the stroke was cut
+      const o = { ...style.stylusOptions }
+      if (cutStart)
+        o.start = { ...o.start, taper: 0 }
+      if (cutEnd)
+        o.end = { ...o.end, taper: 0 }
+      style.stylusOptions = o
     }
-    if (pt_denom === 0) {
-      return false
+    const piece: Stroke = {
+      id: guid(),
+      type,
+      points: this.round(points, type === 'stylus'),
+      style,
+      clientId: stroke.clientId,
+      createdAt: stroke.createdAt,
     }
-    else {
-      const pt = {
-        x: pt_x_num / pt_denom,
-        y: pt_y_num / pt_denom,
-      }
-      return btwn(pt.x, x1, x2) && btwn(pt.y, y1, y2) && btwn(pt.x, x3, x4) && btwn(pt.y, y3, y4)
-    }
+    if (stroke.meta)
+      piece.meta = stroke.meta
+    return piece
   }
+}
+
+function hits(geo: StrokeGeometry, a: Point, b: Point, reach: number) {
+  const line = geo.line
+  if (line.length === 1)
+    return distToSegmentSq(line[0], a, b) <= reach * reach
+  for (let i = 1; i < line.length; i++) {
+    if (segmentDistance(line[i - 1], line[i], a, b) <= reach)
+      return true
+  }
+  return geo.filled && (pointInPolygon(a, line) || pointInPolygon(b, line))
 }

@@ -1,68 +1,36 @@
-import type { Point } from '../types'
-import { numSort, splitNum } from '../utils'
-import { BaseModel } from './base'
+import type { Point, StrokeDraft, StrokeType } from '../types'
+import { BaseModel, boxCorners } from './base'
 
-export class RectModel extends BaseModel<SVGRectElement> {
+/**
+ * Rectangle; `EllipseModel` reuses it with another type.
+ */
+export class RectModel extends BaseModel {
+  protected type: StrokeType = 'rectangle'
+  private end: Point | null = null
+
   override onStart(point: Point) {
-    this.el = this.createElement('rect')
-
-    if (this.brush.cornerRadius) {
-      this.attr('rx', this.brush.cornerRadius)
-      this.attr('ry', this.brush.cornerRadius)
-    }
-
-    this.attr('x', point.x)
-    this.attr('y', point.y)
-
-    return this.el
+    this.end = point
   }
 
   override onMove(point: Point) {
-    if (!this.el || !this.start)
-      return false
-
-    let [dx, sx] = splitNum(point.x - this.start.x)
-
-    let [dy, sy] = splitNum(point.y - this.start.y)
-
-    if (this.shiftPressed) {
-      const d = Math.min(dx, dy)
-      dx = d
-      dy = d
-    }
-
-    if (this.altPressed) {
-      this.attr('x', this.start.x - dx)
-      this.attr('y', this.start.y - dy)
-      this.attr('width', dx * 2)
-      this.attr('height', dy * 2)
-    }
-    else {
-      const [x1, x2] = [this.start.x, this.start.x + dx * sx].sort(numSort)
-      const [y1, y2] = [this.start.y, this.start.y + dy * sy].sort(numSort)
-
-      this.attr('x', x1)
-      this.attr('y', y1)
-      this.attr('width', x2 - x1)
-      this.attr('height', y2 - y1)
-    }
-
+    this.end = point
     return true
   }
 
-  override onEnd() {
-    const path = this.el
-    this.el = null
+  private corners() {
+    return this.end ? boxCorners(this.start, this.end, this.shiftPressed, this.altPressed) : null
+  }
 
-    if (!path)
-      return false
-    try {
-      if (!path.getTotalLength())
-        return false
-    }
-    catch {
-      return false
-    }
-    return true
+  override draft(): StrokeDraft | null {
+    const c = this.corners()
+    return c ? this.makeDraft(this.type, c) : null
+  }
+
+  override onEnd(): StrokeDraft | null {
+    const c = this.corners()
+    this.end = null
+    if (!c || c[0].x === c[1].x || c[0].y === c[1].y)
+      return null
+    return this.makeDraft(this.type, this.round(c))
   }
 }

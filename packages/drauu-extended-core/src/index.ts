@@ -1,3 +1,5 @@
-export * from './drauu'
-export { DrawModel, EllipseModel, EraserModel, LineModel, RectModel, StylusModel } from './models'
+export { createDrauu, Drauu } from './drauu'
+export { applyOperationToStrokes, validateOperation } from './ops'
+export { renderStroke } from './render'
+export type { RenderOptions } from './render'
 export * from './types'

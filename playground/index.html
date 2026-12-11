@@ -1,9 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <title>Drauu</title>
+  <title>Drauu Extended</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- inline, so it is present before the page is revealed (Vite injects CSS from JS in dev) -->
+  <style>
+    @view-transition { navigation: auto; }
+    .logo, .docs-logo { view-transition-name: site-logo }
+  </style>
+  <script>
+    // a skipped transition (hidden tab, fast clicks) rejects its promises: not an error for us
+    for (const type of ['pageswap', 'pagereveal']) {
+      addEventListener(type, (e) => {
+        const t = e.viewTransition
+        if (t)
+          [t.ready, t.finished, t.updateCallbackDone].forEach(p => p.catch(() => {}))
+      })
+    }
+  </script>
 </head>
 <body>
   <style>
@@ -15,46 +30,71 @@
     }
   </style>
   <div id="app" class="w-screen h-screen flex flex-col select-none">
-    <div class="px-6 p-3 border-b border-gray-200 flex flex-wrap gap-0.5 children:align-middle children:my-auto">
-      <h1 class="text-xl font-serif mr-2">
-        <a href="https://github.com/antfu-sponsors/drauu" target="_blank" class="font-serif opacity-50 hover:opacity-100">Drauu</a>
-      </h1>
-      <div class="mx-4 opacity-25">/</div>
-      <button id="undo" aria-label="Undo" title="Undo">↩️</button>
-      <button id="redo" aria-label="Redo" title="Redo">↪️</button>
-      <button id="clear" aria-label="Clear" title="Clear">🗑</button>
-      <div class="mx-4 opacity-25">/</div>
-      <button class="active" id="m-stylus" aria-label="Stylus" title="Stylus">✍️</button>
-      <button id="m-draw" aria-label="Draw" title="Draw">✏️</button>
-      <button id="m-line" aria-label="Line" title="Line">⁄</button>
-      <button id="m-arrow" aria-label="Arrow" title="Arrow">↗</button>
-      <button id="m-rect" aria-label="Rect" title="Rect">⃞</button>
-      <button id="m-ellipse" aria-label="Ellipse" title="Ellipse">⃝</button>
-      <button id="m-eraser" aria-label="Eraser" title="Eraser">🧹</button>
-      <div class="mx-4 opacity-25">/</div>
-      <button data-color="#000000" class="active">​⚫️​</button>
-      <button data-color="#ed153d" aria-label="Red" title="Red">​🔴​</button>
-      <button data-color="#ed9a26" aria-label="Orange" title="Orange">​🟠​​</button>
-      <button data-color="#ede215" aria-label="Yellow" title="Yellow">​​🟡​​</button>
-      <button data-color="#30bd20" aria-label="Green" title="Green">​🟢​​</button>
-      <button data-color="#2656bf" aria-label="Blue" title="Blue">​​🔵​​</button>
-      <button data-color="#c24aed" aria-label="Purple" title="Purple">​🟣​​</button>
-      <button data-color="#bf6b26" aria-label="Brown" title="Brown">​​🟤​</button>
-      <div class="mx-4 opacity-25">/</div>
-      <input id="size" type="range" min="1" max="10" value="4" step="0.5" name="Size" title="Size"/>
-      <div class="mx-4 opacity-25">/</div>
-      <button id="l-solid" class="active" aria-label="Solid" title="Solid">—</button>
-      <button id="l-dashed" aria-label="Dashed" title="Dashed">┅</button>
-      <button id="l-dotted" aria-label="Dotted" title="Dotted">⋯</button>
-      <div class="mx-4 opacity-25">/</div>
-      <button id="download" title="Download">📥</button>
-    </div>
-    <svg id="svg" class="w-full flex-auto z-10" style="touch-action: none"></svg>
-    <pre class="font-mono fixed left-8 bottom-6 opacity-35 pointer-events-none">
-<b>Drauu</b>
-Headless SVG-based drawboard in browser
-https://github.com/antfu/drauu
-</pre>
+    <header class="toolbar">
+      <div class="toolbar-row">
+        <h1 class="logo"><a href="./">Drauu <span>Extended</span></a></h1>
+        <nav class="nav">
+          <a href="./" class="active">Playground</a>
+          <a href="./session.html">Session</a>
+          <a href="./external.html">External camera</a>
+          <a href="./docs.html">Docs</a>
+        </nav>
+        <div class="flex-auto"></div>
+        <div class="group">
+          <button id="m-pan" aria-label="Pan" title="Pan (H, Space + drag)">✋</button>
+          <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="zoom-reset" class="zoom-value" aria-label="Reset zoom" title="Reset view (0)">100%</button>
+          <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button id="zoom-fit" aria-label="Fit to content" title="Fit to content (F)">⛶</button>
+        </div>
+        <a class="github" href="https://github.com/semisweetdemon/drauu-extended" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+      </div>
+      <div class="toolbar-row">
+        <div class="group">
+          <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">↩️</button>
+          <button id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↪️</button>
+          <button id="clear" aria-label="Clear" title="Clear (C)">🗑</button>
+        </div>
+        <div class="group">
+          <button class="active" id="m-stylus" aria-label="Stylus" title="Stylus (S)">✍️</button>
+          <button id="m-draw" aria-label="Draw" title="Draw (D)">✏️</button>
+          <button id="m-line" aria-label="Line" title="Line (L)">⁄</button>
+          <button id="m-arrow" aria-label="Arrow" title="Arrow">↗</button>
+          <button id="m-rect" aria-label="Rectangle" title="Rectangle (R)">▭</button>
+          <button id="m-ellipse" aria-label="Ellipse" title="Ellipse (E)">◯</button>
+        </div>
+        <div class="group">
+          <button id="m-eraser" aria-label="Eraser" title="Eraser: whole strokes">🧹</button>
+          <button id="m-eraser-partial" aria-label="Partial eraser" title="Eraser: cut parts">✂️</button>
+          <button id="m-laser" aria-label="Laser" title="Laser pointer">🔦</button>
+        </div>
+        <div class="group colors">
+          <button data-color="#000000" class="active" aria-label="Black" title="Black"><i style="background:#000000"></i></button>
+          <button data-color="#ed153d" aria-label="Red" title="Red"><i style="background:#ed153d"></i></button>
+          <button data-color="#ed9a26" aria-label="Orange" title="Orange"><i style="background:#ed9a26"></i></button>
+          <button data-color="#ede215" aria-label="Yellow" title="Yellow"><i style="background:#ede215"></i></button>
+          <button data-color="#30bd20" aria-label="Green" title="Green"><i style="background:#30bd20"></i></button>
+          <button data-color="#2656bf" aria-label="Blue" title="Blue"><i style="background:#2656bf"></i></button>
+          <button data-color="#c24aed" aria-label="Purple" title="Purple"><i style="background:#c24aed"></i></button>
+          <button data-color="#bf6b26" aria-label="Brown" title="Brown"><i style="background:#bf6b26"></i></button>
+        </div>
+        <div class="group">
+          <input id="size" type="range" min="1" max="10" value="4" step="0.5" name="Size" title="Size (+ / −)"/>
+        </div>
+        <div class="group">
+          <button id="l-solid" class="active" aria-label="Solid" title="Solid">—</button>
+          <button id="l-dashed" aria-label="Dashed" title="Dashed">┅</button>
+          <button id="l-dotted" aria-label="Dotted" title="Dotted">⋯</button>
+        </div>
+        <div class="flex-auto"></div>
+        <div class="group">
+          <button id="download" aria-label="Download SVG" title="Download SVG">📥</button>
+        </div>
+      </div>
+    </header>
+    <svg id="svg" class="canvas w-full flex-auto z-10" style="touch-action: none"></svg>
     <pre class="font-mono fixed right-8 bottom-6 opacity-35 pointer-events-none <sm:hidden">
            d / draw
            s / stylus
@@ -62,6 +102,12 @@ https://github.com/antfu/drauu
            r / rectangle
            e / ellipse
            c / clear
+           h / pan tool
+           0 / reset view
+           f / fit to content
+ space+drag / pan
+      wheel / zoom
+shift+wheel / pan
            + / increase size
            - / decrease size
       ctrl+z / undo
