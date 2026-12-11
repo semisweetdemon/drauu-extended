@@ -62,6 +62,7 @@ createDrauu({
 	viewport: { wheel: "zoom", minZoom: 0.1, maxZoom: 20 }, // pan & zoom
 	session: { clientId: user.id, master: isOwner, meta: { name: user.name } },
 	presence: { laserTrail: 1000 }, // cursors, live strokes, laser
+	cursor: { default: { svg: penSvg, x: 3, y: 21 } }, // one cursor for everybody
 	readonly: false,
 })
 
@@ -79,8 +80,10 @@ drauu.deserialize(snapshot)
 
 ## Documentation
 
+**Live: [playground and API reference](https://semisweetdemon.github.io/drauu-extended/)**
+
 The API reference lives in the playground, with examples taken from the code
-of the demos:
+of the demos. To run it locally:
 
 ```bash
 pnpm dev # then open http://localhost:3333/docs.html

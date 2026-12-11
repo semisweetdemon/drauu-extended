@@ -1,6 +1,7 @@
 import type { Bounds, Brush, ClientPoint, DrawingMode, EphemeralMessage, EventsMap, Operation, OperationBody, Options, Point, Snapshot, Stroke, StrokeDraft, Viewport } from './types'
 import type { StrokeGeometry } from './utils/geometry'
 import { createNanoEvents } from 'nanoevents'
+import { cssCursor, localCursor } from './cursor'
 import { createModels, EraserModel } from './models'
 import { validateOperation } from './ops'
 import { Presence } from './presence'
@@ -80,6 +81,8 @@ export class Drauu {
   private _nodes = new Map<string, SVGElement>()
   private _geometryCache = new Map<string, StrokeGeometry>()
   private _seen = new Set<string>()
+  /** CSS cursor drauu set on `el`, `null` when it leaves the cursor alone */
+  private _appliedCursor: string | null = null
   /** local operations not confirmed by the server yet (`session.serverOrder`) */
   private _pending: PendingOperation[] = []
   private _uid = guid().slice(0, 8)
@@ -124,6 +127,25 @@ export class Drauu {
 
     this.options.brush!.mode = v
     this.model.onSelected()
+    this._updateCursor()
+    this._presence.refreshCursor()
+  }
+
+  /**
+   * Show the cursor of the current tool (`options.cursor`).
+   * Called on mode changes and on hover, so brush color and eraser size follow.
+   */
+  private _updateCursor() {
+    if (!this.el)
+      return
+    const style = localCursor(this.options.cursor, this.brush)
+    if (!style && this._appliedCursor === null)
+      return // never touched: leave the app's own cursor
+    const css = style ? cssCursor(style, this.brush.color) : ''
+    if (css === (this._appliedCursor ?? ''))
+      return
+    this._appliedCursor = style ? css : null
+    this._viewport.setBaseCursor(css)
   }
 
   get brush() {
@@ -185,6 +207,7 @@ export class Drauu {
     const touchMove = this.touchMove.bind(this)
     const wheel = (e: WheelEvent) => this._viewport.handleWheel(e)
     const hover = (e: PointerEvent) => {
+      this._updateCursor()
       if (this._presence.active)
         this._presence.sendCursor(this.clientToWorld(e))
     }
@@ -214,6 +237,8 @@ export class Drauu {
       target.removeEventListener('wheel', wheel as EventListener)
     })
 
+    this._appliedCursor = null
+    this._updateCursor()
     this._emitter.emit('mounted')
   }
 

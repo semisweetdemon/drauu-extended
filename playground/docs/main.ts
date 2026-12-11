@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import type { Example, Section, Source } from './content'
+import cursorsSource from '../cursors.ts?raw'
 import externalSource from '../external.ts?raw'
 import mainSource from '../main.ts?raw'
 import sessionSource from '../session.ts?raw'
@@ -11,6 +12,7 @@ const SOURCES: Record<Source, { code: string, file: string, page: string }> = {
   main: { code: mainSource, file: 'playground/main.ts', page: './' },
   session: { code: sessionSource, file: 'playground/session.ts', page: './session.html' },
   external: { code: externalSource, file: 'playground/external.ts', page: './external.html' },
+  cursors: { code: cursorsSource, file: 'playground/cursors.ts', page: './session.html' },
 }
 
 const sections = groups.flatMap(g => g.sections)

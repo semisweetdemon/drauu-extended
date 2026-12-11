@@ -6,7 +6,7 @@
  * so they are always the code that actually runs in the demos.
  */
 
-export type Source = 'main' | 'session' | 'external'
+export type Source = 'main' | 'session' | 'external' | 'cursors'
 
 export type Example =
   | { source: Source, region: string, note?: string }
@@ -158,6 +158,23 @@ drauu.mode = 'rectangle'`,
   showCursors?: boolean // default true
   laserTrail?: number   // ms, default 1000
 }`,
+          },
+          {
+            name: 'cursor',
+            summary: 'One cursor for everybody: the pointer of this client, and how others see it.',
+            type: `cursor?: {
+  default?: CursorStyle                             // all tools
+  modes?: Partial<Record<DrawingMode, CursorStyle>> // per tool
+}
+
+type CursorStyle = string // any CSS cursor, e.g. 'crosshair'
+  | { svg: string, x?: number, y?: number } // image + hotspot`,
+            details: [
+              'An image is SVG markup with `width` and `height` on its root (at most 128px). `currentColor` in it becomes the brush color of the client, so one image serves everybody.',
+              'The same image is the pointer of this client and the cursor other clients see for it (with its name). Give every client the same options; the current tool travels with the cursor, so others see the matching image.',
+              'Without a cursor for the tool, the pan tool shows a hand and the eraser a circle of its size. Remote cursors without an image are arrows.',
+            ],
+            examples: [{ source: 'cursors', region: 'cursors', note: 'Shared by the playground and the session demo.' }],
           },
           {
             name: 'Input filters',
@@ -583,7 +600,8 @@ viewportChanged: (viewport: Viewport) => void`,
             name: 'EphemeralMessage',
             summary: 'Short-lived state, see [Live presence](#/presence).',
             type: `type EphemeralMessage = { clientId: string, time: number } & (
-  | { type: 'cursor', x: number, y: number, label?: string, color?: string }
+  | { type: 'cursor', x: number, y: number, label?: string,
+      color?: string, mode?: DrawingMode }
   | { type: 'cursor-leave' }
   | { type: 'draft', kind: StrokeType | 'laser', style: StrokeStyle,
       points: Point[], replace: boolean, start: boolean }

@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 import WindiCSS from 'vite-plugin-windicss'
 
 export default defineConfig({
+  // relative asset paths: works at any address, e.g. GitHub Pages under /drauu-extended/
+  base: './',
   resolve: {
     alias: {
       '~/': `${path.resolve(__dirname, 'src')}/`,

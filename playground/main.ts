@@ -1,5 +1,6 @@
 import type { Brush, DrawingMode } from 'drauu-extended'
 import { createDrauu } from 'drauu-extended'
+import { cursors } from './cursors'
 import 'virtual:windi.css'
 import './style.css'
 
@@ -10,6 +11,7 @@ const drauu = createDrauu({
     color: '#000',
     size: 3,
   },
+  cursor: cursors,
   // acceptsInputTypes: ['pen'],
   viewport: {
     wheel: 'zoom',
@@ -147,7 +149,6 @@ modes.forEach(({ el, brush }) => {
     if (brush.eraserMode)
       drauu.brush.eraserMode = brush.eraserMode
     drauu.mode = brush.mode as DrawingMode
-    svgEl.style.cursor = brush.mode === 'pan' ? 'grab' : ''
   })
 })
 // #endregion modes

@@ -248,6 +248,8 @@ export type EphemeralMessage = {
     y: number
     label?: string
     color?: string
+    /** current tool, to show the matching cursor (`Options.cursor`) */
+    mode?: DrawingMode
   }
   | { type: 'cursor-leave' }
   | {
@@ -360,6 +362,34 @@ export interface ViewportOptions {
   initial?: Partial<Viewport>
 }
 
+/**
+ * A cursor image. `currentColor` in the markup becomes the color of the
+ * client (its brush color), so one image serves everybody.
+ */
+export interface CursorImage {
+  /** SVG markup with `width` and `height` on the root element (at most 128px) */
+  svg: string
+  /** hotspot: the point that clicks, in px from the top left @default 0 */
+  x?: number
+  /** @default 0 */
+  y?: number
+}
+
+/** A cursor image, or any CSS `cursor` value such as `'crosshair'`. */
+export type CursorStyle = CursorImage | string
+
+/**
+ * One cursor for everybody: it is the pointer of this client, and other
+ * clients draw it for this client's cursor (`presence`), in its color and
+ * with its name. Give every client the same options.
+ */
+export interface CursorOptions {
+  /** for all tools */
+  default?: CursorStyle
+  /** per tool, takes precedence over `default` */
+  modes?: Partial<Record<DrawingMode, CursorStyle>>
+}
+
 export interface Options {
   el?: string | SVGSVGElement
 
@@ -455,6 +485,13 @@ export interface Options {
    * @default false
    */
   readonly?: boolean
+
+  /**
+   * Cursor of the canvas, shared with others, see `CursorOptions`.
+   * Without it the pan tool shows a hand, the eraser a circle of its size,
+   * and remote cursors are arrows.
+   */
+  cursor?: CursorOptions
 }
 
 export interface EventsMap {

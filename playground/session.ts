@@ -12,6 +12,7 @@
  */
 import type { Drauu, DrawingMode, Operation, Snapshot, Stroke } from 'drauu-extended'
 import { applyOperationToStrokes, createDrauu, validateOperation } from 'drauu-extended'
+import { cursors } from './cursors'
 import 'virtual:windi.css'
 import './style.css'
 
@@ -72,6 +73,7 @@ function createClient(root: HTMLElement, name: string, master: boolean, color: s
     brush: { mode: 'stylus', color, size: 4, eraserSize: 24 },
     session: { clientId: name.toLowerCase(), master, meta: { name }, serverOrder: true },
     presence: { laserTrail: 1000 },
+    cursor: cursors, // the same for every client
   })
   // #endregion session-create
 

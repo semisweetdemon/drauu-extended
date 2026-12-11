@@ -1,5 +1,6 @@
 import type { Drauu } from './drauu'
-import type { EphemeralMessage, Point, StrokeStyle, StrokeType } from './types'
+import type { DrawingMode, EphemeralMessage, Point, StrokeStyle, StrokeType } from './types'
+import { configuredCursor, cursorSize } from './cursor'
 import { renderStroke, smoothPath } from './render'
 import { precisionFor } from './utils/brush'
 
@@ -27,12 +28,18 @@ interface Laser {
   ended: boolean
 }
 
+/** remote cursor when the app configured none: an arrow in the client's color */
+const DEFAULT_ARROW = '<path d="M0,0 L0,16 L4.5,12 L8,19.5 L10.5,18.5 L7,11.2 L12.5,11.2 Z" fill="currentColor" stroke="white" stroke-width="1.2"/>'
+
 interface Cursor {
   x: number
   y: number
   label?: string
   color?: string
+  mode?: DrawingMode
   node: SVGGElement | null
+  /** markup the icon was built from, to rebuild it only when it changes */
+  icon?: string
 }
 
 /**
@@ -45,6 +52,8 @@ export class Presence {
   private drafts = new Map<string, RemoteDraft>()
   private lasers = new Map<string, Laser>()
   private cursors = new Map<string, Cursor>()
+  /** where this client's cursor was last shared, `null` after it left */
+  private lastCursor: Point | null = null
   private animating = false
 
   constructor(private drauu: Drauu) {}
@@ -129,6 +138,7 @@ export class Presence {
   sendCursor(point: Point) {
     if (this.options.shareCursor === false || !this.active)
       return
+    this.lastCursor = point
     const [p] = this.round([point])
     const label = this.session.meta?.name
     this.send({
@@ -137,10 +147,18 @@ export class Presence {
       y: p.y,
       ...(typeof label === 'string' ? { label } : {}),
       color: this.drauu.brush.color,
+      mode: this.drauu.mode,
     })
   }
 
+  /** Share the cursor again, e.g. after a tool change, so others see its image. */
+  refreshCursor() {
+    if (this.lastCursor)
+      this.sendCursor(this.lastCursor)
+  }
+
   sendCursorLeave() {
+    this.lastCursor = null
     if (this.options.shareCursor === false)
       return
     this.send({ type: 'cursor-leave' })
@@ -166,7 +184,7 @@ export class Presence {
         if (this.options.showCursors === false)
           return
         const c = this.cursors.get(msg.clientId) ?? { x: 0, y: 0, node: null }
-        Object.assign(c, { x: msg.x, y: msg.y, label: msg.label, color: msg.color })
+        Object.assign(c, { x: msg.x, y: msg.y, label: msg.label, color: msg.color, mode: msg.mode })
         this.cursors.set(msg.clientId, c)
         this.renderCursor(c)
         break
@@ -338,24 +356,35 @@ export class Presence {
       c.node = document.createElementNS(SVG_NS, 'g')
       c.node.setAttribute('data-drauu-cursor', '')
       c.node.setAttribute('pointer-events', 'none')
-      const arrow = document.createElementNS(SVG_NS, 'path')
-      arrow.setAttribute('d', 'M0,0 L0,16 L4.5,12 L8,19.5 L10.5,18.5 L7,11.2 L12.5,11.2 Z')
-      arrow.setAttribute('stroke', 'white')
-      arrow.setAttribute('stroke-width', '1.2')
+      const icon = document.createElementNS(SVG_NS, 'g')
       const text = document.createElementNS(SVG_NS, 'text')
-      text.setAttribute('x', '14')
-      text.setAttribute('y', '26')
       text.setAttribute('font-size', '12')
       text.setAttribute('font-family', 'system-ui, sans-serif')
       text.setAttribute('stroke', 'white')
       text.setAttribute('stroke-width', '3')
       text.setAttribute('paint-order', 'stroke')
-      c.node.append(arrow, text)
+      c.node.append(icon, text)
       overlay.append(c.node)
     }
-    const [arrow, text] = Array.from(c.node.children)
-    arrow.setAttribute('fill', c.color ?? '#333')
-    text.setAttribute('fill', c.color ?? '#333')
+    const [icon, text] = Array.from(c.node.children) as [SVGGElement, SVGTextElement]
+    const color = c.color ?? '#333'
+    // the same image as the client sees as its pointer (`options.cursor`)
+    const style = configuredCursor(this.drauu.options.cursor, c.mode)
+    const image = typeof style === 'object' ? style : null
+    const markup = image ? image.svg : DEFAULT_ARROW
+    if (c.icon !== markup) {
+      c.icon = markup
+      icon.innerHTML = markup
+    }
+    // `currentColor` in the image is the color of that client
+    icon.style.color = color
+    const hx = image?.x ?? 0
+    const hy = image?.y ?? 0
+    icon.setAttribute('transform', `translate(${-hx} ${-hy})`)
+    const size = image ? cursorSize(image.svg) : { width: 14, height: 20 }
+    text.setAttribute('x', `${Math.max(4, size.width - hx)}`)
+    text.setAttribute('y', `${size.height - hy + 6}`)
+    text.setAttribute('fill', color)
     text.textContent = c.label ?? ''
     const local = this.drauu._worldToLocal({ x: c.x, y: c.y })
     c.node.setAttribute('transform', `translate(${local.x} ${local.y})`)

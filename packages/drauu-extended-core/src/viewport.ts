@@ -290,6 +290,18 @@ export class ViewportController {
     this._pinch = next
   }
 
+  /**
+   * The cursor drauu wants; kept aside while the viewport shows grab / grabbing.
+   *
+   * @internal
+   */
+  setBaseCursor(cursor: string) {
+    if (this._savedCursor !== null)
+      this._savedCursor = cursor
+    else if (this.drauu.el)
+      this.drauu.el.style.cursor = cursor
+  }
+
   private setCursor(cursor: string) {
     const el = this.drauu.el
     if (!el)
