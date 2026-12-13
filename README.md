@@ -32,8 +32,11 @@ drawing engine with additional tools and object manipulation capabilities.
 
 ## Installation
 
-The package is currently under development and has not yet
-been published to npm.
+```bash
+pnpm add drauu-extended
+# or
+npm install drauu-extended
+```
 
 ## Usage
 
