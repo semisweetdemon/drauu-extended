@@ -1,72 +1,42 @@
-import type { Brush, Point } from '../types'
-import * as pf from 'perfect-freehand'
+import type { Point, StrokeDraft } from '../types'
+import { STYLUS_DEFAULTS } from '../render'
 import { BaseModel } from './base'
 
-export class StylusModel extends BaseModel<SVGPathElement> {
-  public points: Point[] = []
+export class StylusModel extends BaseModel {
+  points: Point[] = []
 
   override onStart(point: Point) {
-    this.el = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-
     this.points = [point]
-
-    this.attr('fill', this.brush.color)
-    this.attr('d', this.getSvgData(this.points))
-
-    return this.el
   }
 
   override onMove(point: Point) {
-    if (!this.el)
-      this.onStart(point)
-
-    if (this.points[this.points.length - 1] !== point)
-      this.points.push(point)
-
-    this.attr('d', this.getSvgData(this.points))
+    this.points.push(point)
     return true
   }
 
-  override onEnd() {
-    const path = this.el
-    this.el = null
-
-    if (!path)
-      return false
-    return true
+  override draft(): StrokeDraft | null {
+    if (!this.points.length)
+      return null
+    return this.makeDraft('stylus', this.points, { stylusOptions: this.stylusOptions() })
   }
 
-  getSvgData(points: Point[]) {
-    return StylusModel.getSvgData(points, this.brush)
+  override onEnd(): StrokeDraft | null {
+    const points = this.points
+    this.points = []
+    if (!points.length)
+      return null
+    return this.makeDraft('stylus', this.round(points, true), { stylusOptions: this.stylusOptions() })
   }
 
-  static getSvgData(points: Point[], brush: Brush) {
-    const stroke = pf.getStroke(points, {
-      size: brush.size,
-      thinning: 0.9,
-      simulatePressure: false,
-      start: {
-        taper: 5,
-      },
-      end: {
-        taper: 5,
-      },
-      ...brush.stylusOptions,
-    })
-
-    if (!stroke.length)
-      return ''
-
-    const d = stroke.reduce(
-      (acc, [x0, y0], i, arr) => {
-        const [x1, y1] = arr[(i + 1) % arr.length]
-        acc.push(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2)
-        return acc
-      },
-      ['M', ...stroke[0], 'Q'],
-    )
-
-    d.push('Z')
-    return d.map(i => typeof i === 'number' ? i.toFixed(2) : i).join(' ')
+  /** Full stylus options in world units, stored with the stroke */
+  private stylusOptions() {
+    const unit = this.unitScale
+    const user = this.brush.stylusOptions ?? {}
+    return {
+      ...STYLUS_DEFAULTS,
+      ...user,
+      start: { taper: 5 * unit, ...user.start },
+      end: { taper: 5 * unit, ...user.end },
+    }
   }
 }

@@ -1,81 +1,56 @@
-import type { Point } from '../types'
-import { guid } from '../utils'
-import { createArrowHead } from '../utils/dom'
+import type { Point, StrokeDraft } from '../types'
 import { BaseModel } from './base'
 
-export class LineModel extends BaseModel<SVGLineElement> {
+export class LineModel extends BaseModel {
+  private end: Point | null = null
+
   override onStart(point: Point) {
-    this.el = this.createElement('line', { fill: 'transparent' })
-
-    this.attr('x1', point.x)
-    this.attr('y1', point.y)
-    this.attr('x2', point.x)
-    this.attr('y2', point.y)
-
-    if (this.brush.arrowEnd) {
-      const id = guid()
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-      g.append(createArrowHead(id, this.brush.color))
-      g.append(this.el)
-      this.attr('marker-end', `url(#${id})`)
-      return g
-    }
-
-    return this.el
+    this.end = point
   }
 
   override onMove(point: Point) {
-    if (!this.el)
-      return false
+    this.end = point
+    return true
+  }
 
-    let { x, y } = point
+  private corners(): [Point, Point] | null {
+    if (!this.end)
+      return null
+    const start = this.start
+    let { x, y } = this.end
 
     if (this.shiftPressed) {
-      const dx = point.x - this.start.x
-      const dy = point.y - this.start.y
+      // snap to 0 / 45 / 90 degrees
+      const dx = x - start.x
+      const dy = y - start.y
       if (dy !== 0) {
-        let slope = dx / dy
-        slope = Math.round(slope)
+        const slope = Math.round(dx / dy)
         if (Math.abs(slope) <= 1) {
-          x = this.start.x + dy * slope
-          y = this.start.y + dy
+          x = start.x + dy * slope
+          y = start.y + dy
         }
         else {
-          x = this.start.x + dx
-          y = this.start.y
+          x = start.x + dx
+          y = start.y
         }
       }
     }
 
-    if (this.altPressed) {
-      this.attr('x1', this.start.x * 2 - x)
-      this.attr('y1', this.start.y * 2 - y)
-      this.attr('x2', x)
-      this.attr('y2', y)
-    }
-    else {
-      this.attr('x1', this.start.x)
-      this.attr('y1', this.start.y)
-      this.attr('x2', x)
-      this.attr('y2', y)
-    }
-
-    return true
+    if (this.altPressed)
+      return [{ x: start.x * 2 - x, y: start.y * 2 - y }, { x, y }]
+    return [{ x: start.x, y: start.y }, { x, y }]
   }
 
-  override onEnd() {
-    const path = this.el
-    this.el = null
+  override draft(): StrokeDraft | null {
+    const c = this.corners()
+    return c ? this.makeDraft('line', c, { fill: undefined }) : null
+  }
 
-    if (!path)
-      return false
-    try {
-      if (path.getTotalLength() < 5)
-        return false
-    }
-    catch {
-      return false
-    }
-    return true
+  override onEnd(): StrokeDraft | null {
+    const c = this.corners()
+    this.end = null
+    if (!c || Math.hypot(c[1].x - c[0].x, c[1].y - c[0].y) < 5 * this.pixelSize)
+      return null
+    return this.makeDraft('line', this.round(c), { fill: undefined })
   }
 }

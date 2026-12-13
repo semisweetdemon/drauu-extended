@@ -13,7 +13,14 @@ export function splitNum(a: number) {
 }
 
 // https://stackoverflow.com/questions/6860853/generate-random-string-for-div-id/6860916
-export function guid() {
+export function guid(): string {
+  const c = (globalThis as any).crypto
+  if (c?.randomUUID)
+    return c.randomUUID()
+  return legacyGuid()
+}
+
+function legacyGuid() {
   const S4 = () => (((1 + Math.random()) * 0x10000) | 0).toString(16).substring(1)
   return (`${S4() + S4()}-${S4()}-${S4()}-${S4()}-${S4()}${S4()}${S4()}`)
 }

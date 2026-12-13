@@ -3,9 +3,9 @@
 	"type": "module",
 	"version": "0.1.0",
 	"description": "Extended SVG drawing library based on Drauu",
-	"author": "Anthony Fu <anthonyfu117@hotmail.com>",
+	"author": "semisweetdemon <semisweetdemon@gmail.com>",
 	"contributors": [
-		"semisweetdemon"
+		"Anthony Fu <anthonyfu117@hotmail.com> (original author of Drauu)"
 	],
 	"license": "MIT",
 	"homepage": "https://github.com/semisweetdemon/drauu-extended#readme",

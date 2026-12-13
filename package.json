@@ -12,6 +12,8 @@
 		"dev": "nr play:dev",
 		"build": "nr js:build",
 		"lint": "eslint .",
+		"test": "vitest run",
+		"test:watch": "vitest",
 		"release": "bumpp -r",
 		"format": "prettier --write .",
 		"format:check": "prettier --check ."
@@ -22,10 +24,12 @@
 		"@types/node": "^25.0.7",
 		"bumpp": "^10.3.2",
 		"eslint": "^9.39.2",
+		"happy-dom": "^21.0.4",
 		"nanoevents": "^9.1.0",
 		"pnpm": "^10.28.0",
 		"prettier": "^3.10.2",
 		"tsdown": "^0.18.4",
-		"typescript": "^5.9.3"
+		"typescript": "^5.9.3",
+		"vitest": "^5.1.2"
 	}
 }

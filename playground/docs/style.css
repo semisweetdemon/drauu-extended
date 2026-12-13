@@ -1,0 +1,115 @@
+:root {
+  --text: #213547;
+  --muted: #5c6b7a;
+  --border: #e2e8f0;
+  --bg-soft: #f6f8fa;
+  --accent: #2656bf;
+  --code-bg: #1e2433;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  line-height: 1.65;
+}
+
+* { box-sizing: border-box }
+body { margin: 0 }
+a { color: var(--accent); text-decoration: none }
+a:hover { text-decoration: underline }
+
+.docs-header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 8px;
+  height: 43px; padding: 0 16px;
+  background: rgba(255, 255, 255, .92); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+.docs-logo { font-family: Georgia, serif; font-size: 18px; margin-right: 12px; color: #000; line-height: 27px }
+.docs-logo:hover { text-decoration: none }
+.docs-logo span { opacity: .45 }
+.docs-header .spacer { flex: 1 }
+.docs-header nav { display: flex; align-items: center; gap: 14px; font-size: 13px; line-height: 20px }
+.docs-header nav a { color: #000; opacity: .55 }
+.docs-header nav a.active, .docs-header nav a:hover { opacity: 1; text-decoration: none }
+.docs-header .github { display: flex; padding: 4px; color: #000; opacity: .55 }
+.docs-header .github:hover { opacity: 1 }
+
+.docs-layout {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr) 200px; gap: 32px;
+  max-width: 1280px; margin: 0 auto; padding: 0 24px;
+}
+
+.docs-sidebar, .docs-toc {
+  position: sticky; top: 43px; align-self: start;
+  max-height: calc(100vh - 43px); overflow: auto; padding: 24px 0;
+  font-size: 14px;
+}
+.docs-sidebar .group { margin-bottom: 20px }
+.group-title, .toc-title {
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--text); margin-bottom: 6px;
+}
+.docs-sidebar a, .docs-toc a { display: block; padding: 3px 0; color: var(--muted) }
+.docs-sidebar a.active { color: var(--accent); font-weight: 600 }
+
+.docs-content { padding: 32px 0 80px; min-width: 0 }
+.docs-content h1 { font-size: 32px; margin: 0 0 16px; letter-spacing: -.01em }
+.docs-content h2 {
+  font-size: 20px; margin: 48px 0 8px; padding-top: 24px;
+  border-top: 1px solid var(--border); position: relative;
+}
+.docs-content h2 code { font-size: 19px; background: none; padding: 0; color: var(--text) }
+.anchor { position: absolute; left: -20px; opacity: 0; font-weight: 400 }
+.entry:hover .anchor { opacity: .5 }
+.summary { font-size: 16px; margin: 0 0 12px }
+.label {
+  margin: 16px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.note { color: var(--muted); font-size: 14px; margin: 8px 0 4px }
+
+:not(pre) > code {
+  font-family: ui-monospace, 'Cascadia Code', Menlo, monospace; font-size: .88em;
+  background: var(--bg-soft); padding: 2px 6px; border-radius: 4px; color: #b5345c;
+}
+
+.code { position: relative; margin: 8px 0 12px; border-radius: 8px; overflow: hidden; background: var(--code-bg) }
+.code-caption {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 6px 14px; font-size: 12px; color: #9aa5b8; border-bottom: 1px solid #2c3446;
+}
+.code-caption a { color: #8fb4ff }
+.code pre { margin: 0; padding: 14px 16px; overflow: auto }
+.code pre code {
+  font-family: ui-monospace, 'Cascadia Code', Menlo, monospace; font-size: 13px; line-height: 1.6;
+  color: #e2e8f0;
+}
+.copy {
+  position: absolute; right: 8px; bottom: 8px; opacity: 0;
+  border: 1px solid #3a4459; background: #2a3243; color: #cbd5e1;
+  font-size: 12px; padding: 2px 8px; border-radius: 4px; cursor: pointer;
+}
+.code:hover .copy { opacity: 1 }
+.code .c { color: #7f8ba3; font-style: italic }
+.code .s { color: #a5d6a7 }
+.code .n { color: #f8c58c }
+.code .k { color: #c792ea }
+.code .f { color: #82aaff }
+.code .t { color: #ffcb6b }
+
+.pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px }
+.pager a {
+  flex: 1; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px;
+  font-weight: 600;
+}
+.pager a.next { text-align: right }
+.pager small { display: block; font-weight: 400; color: var(--muted); font-size: 12px }
+.pager a:hover { border-color: var(--accent); text-decoration: none }
+
+@media (max-width: 1100px) {
+  .docs-layout { grid-template-columns: 220px minmax(0, 1fr) }
+  .docs-toc { display: none }
+}
+@media (max-width: 760px) {
+  .docs-layout { grid-template-columns: 1fr }
+  .docs-sidebar { position: static; max-height: none; border-bottom: 1px solid var(--border) }
+  .docs-header nav { gap: 12px; font-size: 13px }
+}
